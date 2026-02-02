@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Screenshot Generator</title>
+
+    <!-- TailwindCSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            50: '#f7f7f8',
+                            100: '#ececf1',
+                            200: '#d9d9e3',
+                            300: '#c5c5d2',
+                            400: '#acacbe',
+                            500: '#8e8ea0',
+                            600: '#565869',
+                            700: '#40414f',
+                            800: '#343541',
+                            900: '#202123',
+                            950: '#050509',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Highlight.js for syntax highlighting -->
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <!-- html2canvas for screenshot generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <!-- Inter font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <style>
+        * {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+        }
+
+        .code-font {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Custom select styling */
+        .custom-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 40px;
+        }
+
+        /* Code editor overlay technique */
+        .code-editor {
+            position: relative;
+        }
+
+        .code-editor textarea,
+        .code-editor pre {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            padding: 2px 12px 12px 12px;
+            margin: 0;
+            border: none;
+            white-space: pre;
+            overflow-wrap: normal;
+            overflow-x: auto;
+        }
+
+        .code-editor textarea {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            color: transparent;
+            caret-color: #fff;
+            resize: none;
+            outline: none;
+            z-index: 2;
+        }
+
+        .code-editor pre {
+            position: relative;
+            z-index: 1;
+            min-height: 150px;
+            background: transparent !important;
+            margin: 0;
+        }
+
+        .code-editor pre code {
+            background: transparent !important;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .hljs {
+            padding: 0 !important;
+            background: transparent !important;
+        }
+
+        /* Window dots styling */
+        .window-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            transition: transform 0.15s ease;
+        }
+
+        .window-dot:hover {
+            transform: scale(1.2);
+        }
+
+
+        /* Hide scrollbar for textarea */
+        .code-editor textarea::-webkit-scrollbar {
+            display: none;
+        }
+
+        .code-editor textarea {
+            scrollbar-width: none;
+        }
+
+        /* Smooth transitions */
+        .transition-smooth {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Glass effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Input focus ring */
+        .input-focus:focus {
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.3);
+            border-color: rgba(139, 92, 246, 0.5);
+        }
+
+        /* Color picker styling */
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            padding: 0;
+        }
+
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body class="text-white antialiased">
+    <div class="container mx-auto px-6 py-10 max-w-5xl">
+        <!-- Header -->
+        <header class="text-center mb-12">
+            <div class="inline-flex items-center gap-3 mb-4">
+                <div
+                    class="p-2.5 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 shadow-lg shadow-violet-500/25">
+                    <i data-lucide="code-2" class="w-7 h-7"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-white">
+                    Code Screenshot
+                </h1>
+            </div>
+            <p class="text-dark-400 text-sm">Create beautiful code snippets for social media</p>
+        </header>
+
+        <!-- Settings Card -->
+        <div class="glass rounded-2xl p-5 mb-8">
+            <div class="flex flex-wrap items-end gap-4">
+                <!-- Language -->
+                <div class="flex-1 min-w-[140px]">
+                    <label
+                        class="flex items-center gap-2 text-xs font-medium text-dark-400 mb-2 uppercase tracking-wider">
+                        <i data-lucide="file-code" class="w-3.5 h-3.5"></i>
+                        Language
+                    </label>
+                    <select id="languageSelect"
+                        class="custom-select w-full bg-dark-800/80 border border-dark-600/50 rounded-xl px-4 py-2.5 text-sm text-white input-focus outline-none transition-smooth">
+                        <option value="javascript">JavaScript</option>
+                        <option value="typescript">TypeScript</option>
+                        <option value="python">Python</option>
+                        <option value="java">Java</option>
+                        <option value="csharp">C#</option>
+                        <option value="cpp">C++</option>
+                        <option value="go">Go</option>
+                        <option value="rust">Rust</option>
+                        <option value="php">PHP</option>
+                        <option value="ruby">Ruby</option>
+                        <option value="swift">Swift</option>
+                        <option value="kotlin">Kotlin</option>
+                        <option value="html">HTML</option>
+                        <option value="css">CSS</option>
+                        <option value="sql">SQL</option>
+                        <option value="bash">Bash</option>
+                        <option value="json">JSON</option>
+                        <option value="yaml">YAML</option>
+                    </select>
+                </div>
+
+                <!-- Theme -->
+                <div class="flex-1 min-w-[140px]">
+                    <label
+                        class="flex items-center gap-2 text-xs font-medium text-dark-400 mb-2 uppercase tracking-wider">
+                        <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                        Theme
+                    </label>
+                    <select id="themeSelect"
+                        class="custom-select w-full bg-dark-800/80 border border-dark-600/50 rounded-xl px-4 py-2.5 text-sm text-white input-focus outline-none transition-smooth">
+                        <option value="atom-one-dark">Atom One Dark</option>
+                        <option value="github-dark">GitHub Dark</option>
+                        <option value="monokai">Monokai</option>
+                        <option value="dracula">Dracula</option>
+                        <option value="nord">Nord</option>
+                        <option value="vs2015">VS 2015</option>
+                    </select>
+                </div>
+
+                <!-- Background -->
+                <div class="flex-1 min-w-[160px]">
+                    <label
+                        class="flex items-center gap-2 text-xs font-medium text-dark-400 mb-2 uppercase tracking-wider">
+                        <i data-lucide="paintbrush" class="w-3.5 h-3.5"></i>
+                        Background
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="color" id="bgColor" value="#6366f1"
+                            class="w-11 h-10 rounded-lg cursor-pointer transition-smooth hover:scale-105">
+                        <input type="text" id="bgColorText" value="#6366f1"
+                            class="flex-1 min-w-0 bg-dark-800/80 border border-dark-600/50 rounded-xl px-3 py-2.5 text-sm text-white input-focus outline-none code-font transition-smooth">
+                    </div>
+                </div>
+
+                <!-- Padding -->
+                <div class="flex-1 min-w-[120px]">
+                    <label
+                        class="flex items-center gap-2 text-xs font-medium text-dark-400 mb-2 uppercase tracking-wider">
+                        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                        Padding
+                    </label>
+                    <select id="padding"
+                        class="custom-select w-full bg-dark-800/80 border border-dark-600/50 rounded-xl px-4 py-2.5 text-sm text-white input-focus outline-none transition-smooth">
+                        <option value="16">Small</option>
+                        <option value="32" selected>Medium</option>
+                        <option value="48">Large</option>
+                        <option value="64">X-Large</option>
+                    </select>
+                </div>
+
+                <!-- Filename -->
+                <div class="flex-1 min-w-[130px]">
+                    <label
+                        class="flex items-center gap-2 text-xs font-medium text-dark-400 mb-2 uppercase tracking-wider">
+                        <i data-lucide="file" class="w-3.5 h-3.5"></i>
+                        Filename
+                    </label>
+                    <input type="text" id="filename" placeholder="app.js"
+                        class="w-full bg-dark-800/80 border border-dark-600/50 rounded-xl px-4 py-2.5 text-sm text-white placeholder-dark-500 input-focus outline-none code-font transition-smooth">
+                </div>
+
+                <!-- Download Button -->
+                <button id="downloadBtn"
+                    class="flex items-center gap-2 bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-sm font-semibold py-2.5 px-5 rounded-xl transition-smooth hover:shadow-lg hover:shadow-violet-500/25 active:scale-[0.98]">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Screenshot Container -->
+        <div class="flex justify-center">
+            <div id="screenshotContainer" class="rounded-2xl overflow-hidden"
+                style="background: linear-gradient(135deg, #6366f1 0%, #8b8bf5 100%); padding: 32px;">
+                <!-- Code Window -->
+                <div id="codeWindow" class="rounded-xl shadow-2xl" style="min-width: 500px; overflow: hidden;">
+                    <!-- Window Header -->
+                    <div id="windowHeader" style="display: flex; align-items: center; padding: 10px 16px;">
+                        <div style="width: 12px; height: 12px; border-radius: 50%; background: #ff5f57;"></div>
+                        <div style="width: 12px; height: 12px; border-radius: 50%; background: #febc2e; margin-left: 8px;"></div>
+                        <div style="width: 12px; height: 12px; border-radius: 50%; background: #28c840; margin-left: 8px;"></div>
+                        <span id="filenameDisplay" style="margin-left: 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8e8ea0; transform: translateY(-6px);"></span>
+                    </div>
+
+                    <!-- Code Editor -->
+                    <div class="code-editor" style="position: relative; padding-bottom: 6px;">
+                        <textarea id="codeInput" spellcheck="false" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: transparent; color: transparent; caret-color: white; resize: none; outline: none; border: none; padding: 0 16px 24px 16px; margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.6; white-space: pre; z-index: 2;">function greet(name) {
+    const message = `Hello, ${name}!`;
+    console.log(message);
+    return message;
+}
+
+// Example usage
+greet("World");</textarea>
+                        <pre id="codePre" style="margin: 0 !important; padding: 0 16px 16px 16px !important; background: transparent !important; font-family: 'JetBrains Mono', monospace; font-size: 14px; line-height: 1.6; white-space: pre; overflow: visible !important;"><code id="codePreview" class="hljs" style="background: transparent !important; font-family: 'JetBrains Mono', monospace; padding: 0 !important; display: block; padding-bottom: 8px !important;"></code></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center mt-10 text-dark-500 text-xs">
+            <p>Perfect for LinkedIn, Twitter, and Dev.to</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
